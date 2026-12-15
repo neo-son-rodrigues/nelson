@@ -744,7 +744,135 @@
   @media (prefers-reduced-motion: reduce) {
     .projeto-card img { transition: none; }
   }
+
+  /* ===== MOVIMENTO / INTERAÇÕES ===== */
+
+  /* Scroll suave (Lenis) */
+  html.lenis, html.lenis body { height: auto; }
+  html.lenis { scroll-behavior: auto; }
+  .lenis.lenis-stopped { overflow: clip; }
+  .lenis.lenis-smooth iframe { pointer-events: none; }
+
+  /* Evita "piscar" antes da animação de entrada (só quando o JS de movimento está ativo) */
+  .js-motion .hero-tag,
+  .js-motion .hero-title,
+  .js-motion .hero-sub,
+  .js-motion .hero-cta,
+  .js-motion .hero-scroll { visibility: hidden; }
+
+  /* Linhas de texto com máscara */
+  .split-line { padding-bottom: 0.06em; margin-bottom: -0.06em; }
+
+  /* Cursor personalizado (só em mouse/trackpad) */
+  .cursor-dot,
+  .cursor-ring {
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    border-radius: 50%;
+    opacity: 0;
+    will-change: transform;
+  }
+
+  .cursor-dot {
+    width: 6px; height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--accent);
+  }
+
+  .cursor-ring {
+    width: 40px; height: 40px;
+    margin: -20px 0 0 -20px;
+    border: 1px solid rgba(255,208,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.35s cubic-bezier(0.22,1,0.36,1), height 0.35s cubic-bezier(0.22,1,0.36,1),
+                margin 0.35s cubic-bezier(0.22,1,0.36,1), background-color 0.3s, border-color 0.3s;
+  }
+
+  .cursor-ring span {
+    font-family: 'Ubuntu', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0d0d0d;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.25s, transform 0.35s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  html.has-cursor .cursor-dot,
+  html.has-cursor .cursor-ring { opacity: 1; }
+  html.has-cursor.cursor-hidden .cursor-dot,
+  html.has-cursor.cursor-hidden .cursor-ring { opacity: 0; }
+
+  html.has-cursor.cursor-hover .cursor-ring {
+    width: 64px; height: 64px;
+    margin: -32px 0 0 -32px;
+    background-color: rgba(255,208,0,0.12);
+    border-color: var(--accent);
+  }
+  html.has-cursor.cursor-hover .cursor-dot { opacity: 0; }
+
+  html.has-cursor.cursor-view .cursor-ring {
+    width: 96px; height: 96px;
+    margin: -48px 0 0 -48px;
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+  html.has-cursor.cursor-view .cursor-ring span { opacity: 1; transform: scale(1); }
+  html.has-cursor.cursor-view .cursor-dot { opacity: 0; }
+
+  html.has-cursor, html.has-cursor a, html.has-cursor button { cursor: none; }
+
+  /* Projetos: o JS controla o zoom/parallax da imagem */
+  .projetos-motion .projeto-card img { transition: none; will-change: transform; }
+  .projetos-motion .projeto-nome,
+  .projetos-motion .projeto-categoria {
+    transform: translateY(12px);
+    transition: transform 0.45s cubic-bezier(0.22,1,0.36,1);
+  }
+  .projetos-motion .projeto-card:hover .projeto-nome,
+  .projetos-motion .projeto-card:hover .projeto-categoria { transform: translateY(0); }
+  .projetos-motion .projeto-card::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: 0;
+    height: 2px; width: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.22,1,0.36,1);
+  }
+  .projetos-motion .projeto-card:hover::after { transform: scaleX(1); }
+
+  /* Fundo 3D do hero (WebGL) */
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  .hero-canvas.is-ready { opacity: 1; }
+  #hero > :not(.hero-bg):not(.hero-canvas):not(.hero-scroll) { position: relative; z-index: 1; }
+  .hero-scroll { z-index: 1; }
 </style>
+<script>
+  /* Liga as animações só se o visitante não pediu "reduzir movimento" */
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js-motion');
+    /* Segurança: se as bibliotecas não carregarem, mostra o conteúdo mesmo assim */
+    setTimeout(function () {
+      if (!window.gsap) document.documentElement.classList.remove('js-motion');
+    }, 3000);
+  }
+</script>
 <!-- Botpress Webchat -->
 <script src="https://cdn.botpress.cloud/webchat/v3.6/inject.js"></script>
 <script src="https://files.bpcontent.cloud/2026/07/14/12/20260714122700-FRD8P7EV.js" defer></script>
@@ -769,6 +897,7 @@
 
 <section id="hero">
   <div class="hero-bg"></div>
+  <canvas class="hero-canvas" aria-hidden="true"></canvas>
   <p class="hero-tag">Designer Gráfico & Analista de Marketing · Uberlândia, MG</p>
   <h1 class="hero-title">Design que<br><em>comunica.</em><br>Marketing que<br>converte.</h1>
   <p class="hero-sub">Mais de 12 anos criando identidades visuais, campanhas digitais e experiências de marca que geram resultado.</p>
@@ -1064,6 +1193,326 @@
       navLinks.classList.remove('active');
     });
   });
+</script>
+
+<!-- ===== MOVIMENTO: scroll suave, títulos animados, cursor e projetos ===== -->
+<div class="cursor-dot" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"><span>Ver</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" defer></script>
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+  var root = document.documentElement;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  if (reduceMotion || !window.gsap || !window.ScrollTrigger || !window.SplitText) {
+    root.classList.remove('js-motion');
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+  var navHeight = (document.querySelector('nav') || {}).offsetHeight || 80;
+
+  /* ---------- 1. Scroll suave (Lenis) ---------- */
+  if (window.Lenis) {
+    var lenis = new Lenis({
+      lerp: 0.09,
+      anchors: { offset: -navHeight }
+    });
+    window.lenis = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* ---------- 2. Títulos animados ---------- */
+  function revealHero() {
+    var heroEls = '.hero-tag, .hero-title, .hero-sub, .hero-cta, .hero-scroll';
+    gsap.set(heroEls, { autoAlpha: 1 });
+    root.classList.remove('js-motion');
+
+    var tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    SplitText.create('.hero-title', {
+      type: 'lines',
+      mask: 'lines',
+      linesClass: 'split-line',
+      autoSplit: true,
+      onSplit: function (self) {
+        return tl.from(self.lines, { yPercent: 115, duration: 1.3, stagger: 0.1 }, 0.1);
+      }
+    });
+    tl.from('.hero-tag', { y: 20, autoAlpha: 0, duration: 1 }, 0)
+      .from('.hero-sub', { y: 30, autoAlpha: 0, duration: 1.1 }, 0.6)
+      .from('.hero-cta', { y: 30, autoAlpha: 0, duration: 1.1 }, 0.75)
+      .from('.hero-scroll', { autoAlpha: 0, duration: 1 }, 1);
+  }
+
+  document.fonts.ready.then(function () {
+    revealHero();
+
+    document.querySelectorAll('.section-title, .contato-title').forEach(function (title) {
+      SplitText.create(title, {
+        type: 'lines',
+        mask: 'lines',
+        linesClass: 'split-line',
+        autoSplit: true,
+        onSplit: function (self) {
+          return gsap.from(self.lines, {
+            yPercent: 115,
+            duration: 1.2,
+            stagger: 0.1,
+            ease: 'expo.out',
+            scrollTrigger: { trigger: title, start: 'top 88%', once: true }
+          });
+        }
+      });
+    });
+
+    gsap.utils.toArray('.section-label').forEach(function (label) {
+      gsap.from(label, {
+        x: -24, autoAlpha: 0, duration: 0.9, ease: 'power3.out',
+        scrollTrigger: { trigger: label, start: 'top 90%', once: true }
+      });
+    });
+
+    /* Leve parallax no título do hero ao rolar */
+    gsap.to('.hero-title', {
+      yPercent: -18, ease: 'none',
+      scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+
+    ScrollTrigger.refresh();
+  });
+
+  /* ---------- 3. Projetos: entrada em cascata + hover ---------- */
+  var cards = gsap.utils.toArray('.projeto-card');
+  gsap.set(cards, { y: 60, autoAlpha: 0 });
+  ScrollTrigger.batch(cards, {
+    start: 'top 92%',
+    once: true,
+    onEnter: function (batch) {
+      gsap.to(batch, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.08, ease: 'expo.out', overwrite: true });
+    }
+  });
+
+  if (finePointer) {
+    document.querySelector('.grid-projetos').classList.add('projetos-motion');
+    cards.forEach(function (card) {
+      var img = card.querySelector('img');
+      if (!img) return;
+      var moveX = gsap.quickTo(img, 'x', { duration: 0.8, ease: 'power3.out' });
+      var moveY = gsap.quickTo(img, 'y', { duration: 0.8, ease: 'power3.out' });
+      card.addEventListener('mouseenter', function () {
+        gsap.to(img, { scale: 1.1, duration: 0.8, ease: 'power3.out' });
+      });
+      card.addEventListener('mousemove', function (e) {
+        var r = card.getBoundingClientRect();
+        moveX(((e.clientX - r.left) / r.width - 0.5) * -24);
+        moveY(((e.clientY - r.top) / r.height - 0.5) * -24);
+      });
+      card.addEventListener('mouseleave', function () {
+        moveX(0); moveY(0);
+        gsap.to(img, { scale: 1, duration: 0.8, ease: 'power3.out' });
+      });
+    });
+  }
+
+  /* ---------- 4. Cursor personalizado + botões magnéticos ---------- */
+  if (finePointer) {
+    var dot = document.querySelector('.cursor-dot');
+    var ring = document.querySelector('.cursor-ring');
+    var dotX = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power3.out' });
+    var dotY = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power3.out' });
+    var ringX = gsap.quickTo(ring, 'x', { duration: 0.55, ease: 'power3.out' });
+    var ringY = gsap.quickTo(ring, 'y', { duration: 0.55, ease: 'power3.out' });
+    var started = false;
+
+    window.addEventListener('mousemove', function (e) {
+      if (!started) {
+        started = true;
+        gsap.set([dot, ring], { x: e.clientX, y: e.clientY });
+        root.classList.add('has-cursor');
+      }
+      dotX(e.clientX); dotY(e.clientY);
+      ringX(e.clientX); ringY(e.clientY);
+    });
+
+    document.addEventListener('mouseover', function (e) {
+      var t = e.target;
+      root.classList.toggle('cursor-hidden', t.tagName === 'IFRAME');
+      root.classList.toggle('cursor-view', !!t.closest('.projeto-card'));
+      root.classList.toggle('cursor-hover', !t.closest('.projeto-card') && !!t.closest('a, button, .ebook-item'));
+    });
+    document.addEventListener('mouseleave', function () { root.classList.add('cursor-hidden'); });
+    document.addEventListener('mouseenter', function () { root.classList.remove('cursor-hidden'); });
+
+    gsap.utils.toArray('.hero-cta, .email-cta, .projetos-ver-todos').forEach(function (btn) {
+      var bx = gsap.quickTo(btn, 'x', { duration: 0.6, ease: 'power3.out' });
+      var by = gsap.quickTo(btn, 'y', { duration: 0.6, ease: 'power3.out' });
+      btn.addEventListener('mousemove', function (e) {
+        var r = btn.getBoundingClientRect();
+        bx((e.clientX - r.left - r.width / 2) * 0.35);
+        by((e.clientY - r.top - r.height / 2) * 0.35);
+      });
+      btn.addEventListener('mouseleave', function () {
+        gsap.to(btn, { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.4)' });
+      });
+    });
+  }
+});
+</script>
+
+<!-- ===== FUNDO 3D DO HERO: malha de pontos em onda (WebGL puro, sem bibliotecas) ===== -->
+<script>
+(function () {
+  var canvas = document.querySelector('.hero-canvas');
+  var hero = document.getElementById('hero');
+  if (!canvas || !hero) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
+  if (!gl) return;
+
+  var isMobile = !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.innerWidth < 768;
+  var COLS = isMobile ? 70 : 150;
+  var ROWS = isMobile ? 40 : 80;
+  var DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5);
+
+  var vs = [
+    'attribute vec2 aGrid;',
+    'uniform float uTime;',
+    'uniform vec2 uMouse;',
+    'uniform float uMouseOn;',
+    'uniform float uAspect;',
+    'uniform float uPoint;',
+    'varying float vAlpha;',
+    'void main() {',
+    '  float z = aGrid.y * 7.0;',
+    '  float x = aGrid.x * (2.6 + z * 0.9);',
+    '  float y = sin(x * 1.1 + uTime * 0.55) * 0.16',
+    '          + sin(z * 1.4 - uTime * 0.75) * 0.20',
+    '          + sin((x + z) * 0.6 + uTime * 0.35) * 0.14;',
+    '  float d = distance(vec2(x, z), uMouse);',
+    '  y += exp(-d * d * 1.2) * 0.55 * uMouseOn;',
+    '  vec3 p = vec3(x, y - 0.75, z + 1.6);',
+    '  float f = 1.5;',
+    '  gl_Position = vec4(p.x * f / (p.z * uAspect), p.y * f / p.z + 0.05, 0.0, 1.0);',
+    '  gl_PointSize = uPoint * 3.2 / p.z;',
+    '  float depthFade = 1.0 - smoothstep(0.55, 1.0, aGrid.y);',
+    '  float sideFade = 1.0 - smoothstep(0.7, 1.0, abs(aGrid.x));',
+    '  vAlpha = depthFade * sideFade * (0.35 + clamp(y + 0.3, 0.0, 1.0) * 0.65);',
+    '}'
+  ].join('\n');
+
+  var fs = [
+    'precision mediump float;',
+    'uniform float uAlpha;',
+    'varying float vAlpha;',
+    'void main() {',
+    '  vec2 c = gl_PointCoord - 0.5;',
+    '  float a = smoothstep(0.5, 0.15, length(c)) * vAlpha * uAlpha;',
+    '  gl_FragColor = vec4(vec3(1.0, 0.816, 0.0) * a, a);',
+    '}'
+  ].join('\n');
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+  }
+  var v = compile(gl.VERTEX_SHADER, vs), f = compile(gl.FRAGMENT_SHADER, fs);
+  if (!v || !f) return;
+  var prog = gl.createProgram();
+  gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  gl.useProgram(prog);
+
+  var pts = new Float32Array(COLS * ROWS * 2), i = 0;
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      pts[i++] = (c / (COLS - 1)) * 2 - 1;
+      pts[i++] = r / (ROWS - 1);
+    }
+  }
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW);
+  var aGrid = gl.getAttribLocation(prog, 'aGrid');
+  gl.enableVertexAttribArray(aGrid);
+  gl.vertexAttribPointer(aGrid, 2, gl.FLOAT, false, 0, 0);
+
+  var uTime = gl.getUniformLocation(prog, 'uTime');
+  var uMouse = gl.getUniformLocation(prog, 'uMouse');
+  var uMouseOn = gl.getUniformLocation(prog, 'uMouseOn');
+  var uAspect = gl.getUniformLocation(prog, 'uAspect');
+  var uPoint = gl.getUniformLocation(prog, 'uPoint');
+  gl.uniform1f(gl.getUniformLocation(prog, 'uAlpha'), isMobile ? 0.45 : 0.75);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0, 0, 0, 0);
+
+  var aspect = 1;
+  function resize() {
+    var w = hero.clientWidth, h = hero.clientHeight;
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    aspect = w / h;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform1f(uAspect, aspect);
+    gl.uniform1f(uPoint, (isMobile ? 1.4 : 2.0) * DPR);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  /* Converte a posição do mouse na tela para um ponto no "chão" da malha */
+  var target = { x: 0, z: 3, on: 0 }, cur = { x: 0, z: 3, on: 0 };
+  if (!isMobile) {
+    hero.addEventListener('mousemove', function (e) {
+      var rect = hero.getBoundingClientRect();
+      var sx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      var sy = 1 - ((e.clientY - rect.top) / rect.height) * 2 - 0.05;
+      if (sy > -0.06) { target.on = 0; return; }
+      var pz = -0.75 * 1.5 / sy;
+      target.z = pz - 1.6;
+      target.x = sx * aspect * pz / 1.5;
+      target.on = 1;
+    });
+    hero.addEventListener('mouseleave', function () { target.on = 0; });
+  }
+
+  var running = false, visible = true, start = performance.now(), raf = 0;
+  function frame(now) {
+    cur.x += (target.x - cur.x) * 0.08;
+    cur.z += (target.z - cur.z) * 0.08;
+    cur.on += (target.on - cur.on) * 0.05;
+    gl.uniform1f(uTime, (now - start) / 1000);
+    gl.uniform2f(uMouse, cur.x, cur.z);
+    gl.uniform1f(uMouseOn, cur.on);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, COLS * ROWS);
+    raf = requestAnimationFrame(frame);
+  }
+  function play() { if (!running && visible && !document.hidden) { running = true; raf = requestAnimationFrame(frame); } }
+  function pause() { running = false; cancelAnimationFrame(raf); }
+
+  /* Só anima quando o hero está na tela e a aba está aberta */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      visible ? play() : pause();
+    }).observe(hero);
+  }
+  document.addEventListener('visibilitychange', function () { document.hidden ? pause() : play(); });
+
+  play();
+  canvas.classList.add('is-ready');
+})();
 </script>
 </body>
 </html>
