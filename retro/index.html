@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estúdio Alteranelson</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
@@ -32,6 +33,19 @@
     min-height: 100vh;
     padding: 20px;
   }
+  @media (max-width: 600px) {
+    body { padding: 16px; justify-content: flex-start; }
+    h1 { font-size: 11px; }
+  }
+
+  #backLink {
+    align-self: flex-start;
+    font-size: 8px;
+    color: var(--accent-2);
+    text-decoration: none;
+    margin-bottom: 12px;
+  }
+  #backLink:hover { color: var(--accent); }
 
   h1 {
     font-size: 14px;
@@ -52,6 +66,7 @@
 
   #gameWrap {
     position: relative;
+    width: min(768px, 100%);
     border: 6px solid #000;
     outline: 3px solid var(--accent);
     box-shadow: 0 0 0 6px #000, 0 12px 30px rgba(0,0,0,0.6);
@@ -63,6 +78,9 @@
     image-rendering: pixelated;
     background: var(--floor);
     cursor: crosshair;
+    width: 100%;
+    height: auto;
+    touch-action: manipulation;
   }
 
   /* --- Painel retrô --- */
@@ -309,8 +327,9 @@
 </head>
 <body>
 
+<a id="backLink" href="../">&lt; Voltar ao portfólio</a>
 <h1>ESTÚDIO ALTERANELSON</h1>
-<div id="hint">Clique em uma sala pra o Alteranelson caminhar até lá ▸ setas/WASD também funcionam</div>
+<div id="hint">Clique ou toque em uma sala pra o Alteranelson caminhar até lá. Setas/WASD também funcionam</div>
 
 <div id="gameWrap">
   <canvas id="game" width="768" height="512"></canvas>
@@ -369,11 +388,111 @@ function moveWithCollision(dx, dy) {
   if (canMoveTo(player.x, ny)) player.y = ny;
 }
 
+/* ---------- pathfinding (A* numa grade de 16px) pra contornar os móveis ---------- */
+const NAV = 16;
+function navWalkable(cx, cy) {
+  return canMoveTo(cx * NAV + NAV/2, cy * NAV + NAV/2);
+}
+function segmentClear(x1, y1, x2, y2) {
+  const d = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.max(1, Math.ceil(d / 4));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!canMoveTo(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
+function findPath(sx, sy, tx, ty) {
+  const W = Math.floor(canvas.width / NAV), H = Math.floor(canvas.height / NAV);
+  const clampC = (v, max) => Math.max(0, Math.min(max - 1, v));
+  const start = [clampC(Math.floor(sx / NAV), W), clampC(Math.floor(sy / NAV), H)];
+  let goal = [clampC(Math.floor(tx / NAV), W), clampC(Math.floor(ty / NAV), H)];
+  // destino dentro de um móvel: usa a célula livre mais próxima
+  if (!canMoveTo(tx, ty)) {
+    let best = null, bestD = Infinity;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!navWalkable(x, y)) continue;
+      const d = (x - goal[0]) ** 2 + (y - goal[1]) ** 2;
+      if (d < bestD) { bestD = d; best = [x, y]; }
+    }
+    if (!best) return null;
+    goal = best;
+    tx = goal[0] * NAV + NAV/2; ty = goal[1] * NAV + NAV/2;
+  }
+  if (segmentClear(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
+
+  const idx = (x, y) => y * W + x;
+  const g = new Float32Array(W * H).fill(Infinity);
+  const came = new Int32Array(W * H).fill(-1);
+  const closed = new Uint8Array(W * H);
+  const h = (x, y) => Math.hypot(x - goal[0], y - goal[1]);
+  const open = [[h(start[0], start[1]), start[0], start[1]]];
+  g[idx(start[0], start[1])] = 0;
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  let found = false;
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, x, y] = open.splice(bi, 1)[0];
+    const ci = idx(x, y);
+    if (closed[ci]) continue;
+    closed[ci] = 1;
+    if (x === goal[0] && y === goal[1]) { found = true; break; }
+    for (const [dx, dy] of dirs) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      if (!navWalkable(nx, ny)) continue;
+      if (dx && dy && (!navWalkable(x + dx, y) || !navWalkable(x, y + dy))) continue; // não corta quina
+      const ni = idx(nx, ny);
+      const ng = g[ci] + (dx && dy ? Math.SQRT2 : 1);
+      if (ng < g[ni]) { g[ni] = ng; came[ni] = ci; open.push([ng + h(nx, ny), nx, ny]); }
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  for (let c = idx(goal[0], goal[1]); c !== -1 && c !== idx(start[0], start[1]); c = came[c]) {
+    cells.unshift({ x: (c % W) * NAV + NAV/2, y: Math.floor(c / W) * NAV + NAV/2 });
+  }
+  if (!cells.length) return [{ x: tx, y: ty }];
+  cells[cells.length - 1] = { x: tx, y: ty };
+  // suaviza: pula waypoints quando há linha reta livre
+  const path = [];
+  let cur = { x: sx, y: sy }, i = 0;
+  while (i < cells.length) {
+    let j = cells.length - 1;
+    while (j > i && !segmentClear(cur.x, cur.y, cells[j].x, cells[j].y)) j--;
+    path.push(cells[j]);
+    cur = cells[j];
+    i = j + 1;
+  }
+  return path;
+}
+
+function clearTarget() {
+  player.targetX = null;
+  player.targetY = null;
+  player.path = [];
+  player.targetRoomId = null;
+}
+
+function walkTo(x, y, roomId) {
+  const path = findPath(player.x, player.y, x, y);
+  clearTarget();
+  if (!path || !path.length) return;
+  player.path = path;
+  player.targetRoomId = roomId || null;
+  const next = player.path.shift();
+  player.targetX = next.x;
+  player.targetY = next.y;
+}
+
 const player = {
   x: 3 * TILE + TILE/2,
   y: 5 * TILE + TILE/2,
   targetX: null,
   targetY: null,
+  path: [],          // waypoints restantes até o destino
+  targetRoomId: null, // sala escolhida no clique (só ela abre ao chegar)
   speed: 90, // px/seg
   dir: 'frente',
   frame: 0,
@@ -432,9 +551,9 @@ function drawFloor() {
 let pulseT = 0;
 const PROXIMITY_RADIUS = TILE * 2.8;
 
-function drawRooms() {
+function drawRooms(dt) {
   if (!rooms.length) return;
-  pulseT += 0.05;
+  pulseT += dt * 3; // ~0.05 por quadro a 60fps, independente da taxa da tela
   const pulse = 0.5 + Math.sin(pulseT) * 0.5;
 
   rooms.forEach(r => {
@@ -484,7 +603,7 @@ function drawRooms() {
     }
   });
 
-  updateAndDrawParticles();
+  updateAndDrawParticles(dt);
 }
 
 // --- partículas: explosão de "estrelinhas" quando o jogador chega num ponto ---
@@ -507,17 +626,20 @@ function spawnArrivalBurst(x, y) {
   }
 }
 
-function updateAndDrawParticles() {
+function updateAndDrawParticles(dt) {
   if (!particles.length) return;
-  const dt = 1/60;
-  particles = particles.filter(p => p.life < p.maxLife);
   particles.forEach(p => {
     p.life += dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.vy += 90 * dt; // gravidade leve
+  });
+  // remove depois de atualizar: assim nenhuma partícula é desenhada com raio negativo
+  // (arc() com raio negativo lança erro e travava o loop do jogo)
+  particles = particles.filter(p => p.life < p.maxLife);
+  particles.forEach(p => {
     const t = 1 - p.life / p.maxLife;
-    ctx.globalAlpha = Math.max(0, t);
+    ctx.globalAlpha = t;
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size * t, 0, Math.PI*2);
@@ -563,13 +685,14 @@ let activeRoomId = null;
 function checkRoomArrival() {
   if (!rooms.length || overlay.classList.contains('active')) return;
   for (const r of rooms) {
+    // andando por clique, só a sala escolhida abre (passar por outra porta no caminho não conta)
+    if (player.targetRoomId && player.targetRoomId !== r.id) continue;
     const gxPx = r.gx*TILE + TILE/2;
     const gyPx = r.gy*TILE + TILE/2;
     const dist = Math.hypot(player.x - gxPx, player.y - gyPx);
     if (dist < TILE*0.6 && activeRoomId !== r.id) {
       activeRoomId = r.id;
-      player.targetX = null;
-      player.targetY = null;
+      clearTarget();
       spawnArrivalBurst(gxPx, gyPx);
       bounceStart = performance.now();
       setTimeout(() => openPanel(r), 220);
@@ -592,8 +715,12 @@ function loop(t) {
   const dt = Math.min((t - lastTime) / 1000, 0.05);
   lastTime = t;
 
-  update(dt);
-  render();
+  try {
+    update(dt);
+    render(dt);
+  } catch (err) {
+    console.error(err); // um erro num quadro não pode parar o jogo inteiro
+  }
 
   requestAnimationFrame(loop);
 }
@@ -602,6 +729,7 @@ const keysDown = {};
 const MOVE_KEYS = ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
 
 function update(dt) {
+  if (overlay.classList.contains('active')) { player.moving = false; player.frame = 0; return; }
   const up = keysDown['w'] || keysDown['arrowup'];
   const down = keysDown['s'] || keysDown['arrowdown'];
   const left = keysDown['a'] || keysDown['arrowleft'];
@@ -611,8 +739,7 @@ function update(dt) {
   const usingKeyboard = kvx !== 0 || kvy !== 0;
 
   if (usingKeyboard) {
-    player.targetX = null;
-    player.targetY = null;
+    clearTarget();
     const len = Math.hypot(kvx, kvy) || 1;
     kvx /= len; kvy /= len;
     player.dir = pickDirection(kvx, kvy);
@@ -625,10 +752,15 @@ function update(dt) {
     const dist = Math.hypot(dx, dy);
 
     if (dist < 3) {
-      player.targetX = null;
-      player.targetY = null;
-      player.moving = false;
-      checkRoomArrival();
+      if (player.path.length) {
+        const next = player.path.shift();
+        player.targetX = next.x;
+        player.targetY = next.y;
+      } else {
+        checkRoomArrival();
+        clearTarget();
+        player.moving = false;
+      }
     } else {
       player.moving = true;
       player.dir = pickDirection(dx, dy);
@@ -637,8 +769,7 @@ function update(dt) {
       moveWithCollision((dx/dist) * step, (dy/dist) * step);
       // se travou contra um obstáculo (não andou nada), cancela o alvo pra não ficar "empurrando" parede
       if (Math.hypot(player.x - beforeX, player.y - beforeY) < 0.05) {
-        player.targetX = null;
-        player.targetY = null;
+        clearTarget();
         player.moving = false;
       }
       checkRoomArrival();
@@ -660,10 +791,10 @@ function update(dt) {
   }
 }
 
-function render() {
+function render(dt) {
   ctx.clearRect(0,0,canvas.width, canvas.height);
   drawFloor();
-  drawRooms();
+  drawRooms(dt);
   drawPlayer();
 }
 
@@ -683,11 +814,9 @@ canvas.addEventListener('click', (e) => {
   );
 
   if (room) {
-    player.targetX = room.gx*TILE + TILE/2;
-    player.targetY = room.gy*TILE + TILE/2;
+    walkTo(room.gx*TILE + TILE/2, room.gy*TILE + TILE/2, room.id);
   } else {
-    player.targetX = Math.max(TILE/2, Math.min(canvas.width - TILE/2, cx));
-    player.targetY = Math.max(TILE/2, Math.min(canvas.height - TILE/2, cy));
+    walkTo(cx, cy, null);
   }
 });
 
@@ -724,6 +853,7 @@ function openPanel(room) {
   panelSub.textContent = room.ambiente.toUpperCase() + ' · ' + room.decoracao.join(' · ');
   panelBody.innerHTML = buildContentHTML(room);
   overlay.classList.add('active');
+  for (const k in keysDown) keysDown[k] = false;
   if (room.id === 'contato') animatePhoneRing();
 }
 
@@ -763,9 +893,9 @@ function buildContentHTML(room) {
         </div>
         <div class="content-reveal" style="animation-delay:1s;">
           <p style="color:var(--accent-2); font-family:'Press Start 2P'; font-size:9px;">E-BOOKS</p>
-          ${c.ebooks.map(e => `<div class="item-card"><span class="cat">${e.subtitulo}</span><a href="${e.url}" target="_blank">${e.nome} ↗</a></div>`).join('')}
+          ${c.ebooks.map(e => `<div class="item-card"><span class="cat">${e.subtitulo}</span><a href="${e.url}" target="_blank" rel="noopener">${e.nome} ↗</a></div>`).join('')}
           <p style="color:var(--accent-2); font-family:'Press Start 2P'; font-size:9px; margin-top:14px;">APRESENTAÇÕES</p>
-          ${c.apresentacoes.map(a => `<div class="item-card"><span class="cat">${a.tipo}</span><a href="${a.url}" target="_blank">${a.nome} ↗</a></div>`).join('')}
+          ${c.apresentacoes.map(a => `<div class="item-card"><span class="cat">${a.tipo}</span><a href="${a.url}" target="_blank" rel="noopener">${a.nome} ↗</a></div>`).join('')}
         </div>
       `;
     case 'skills':
@@ -793,9 +923,9 @@ function buildContentHTML(room) {
           <p>${c.texto}</p>
           <ul>
             <li><a href="${c.email}">✉ E-mail</a></li>
-            <li><a href="${c.linkedin}" target="_blank">in LinkedIn ↗</a></li>
-            <li><a href="${c.portfolio}" target="_blank">Portfólio completo ↗</a></li>
-            <li><a href="${c.whatsapp}" target="_blank">WhatsApp ↗</a></li>
+            <li><a href="${c.linkedin}" target="_blank" rel="noopener">in LinkedIn ↗</a></li>
+            <li><a href="${c.portfolio}" target="_blank" rel="noopener">Portfólio completo ↗</a></li>
+            <li><a href="${c.whatsapp}" target="_blank" rel="noopener">WhatsApp ↗</a></li>
           </ul>
         </div>
       `;
