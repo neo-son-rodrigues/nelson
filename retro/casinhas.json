@@ -17,14 +17,29 @@
       { "nome": "mesa de reunião + cadeiras", "x": 14, "y": 10, "w": 7, "h": 3 }
     ],
     "personagens": [
-      { "nome": "Atendente", "img": "atendente.png", "x": 148, "y": 212, "largura": 36, "cortarEmY": 199, "colisao": { "x": 130, "y": 164, "w": 36, "h": 28 } },
-      { "nome": "Bibliotecário", "img": "bibliotecario_jogo.png", "x": 684, "y": 220, "largura": 36, "colisao": { "x": 670, "y": 206, "w": 34, "h": 14 } }
+      { "id": "atendente", "nome": "Atendente", "balao": "direita", "img": "atendente.png", "x": 148, "y": 212, "largura": 36, "cortarEmY": 199, "colisao": { "x": 130, "y": 164, "w": 36, "h": 28 } },
+      { "id": "bibliotecario", "nome": "Bibliotecário", "balao": "esquerda", "img": "bibliotecario_jogo.png", "x": 684, "y": 220, "largura": 36, "colisao": { "x": 670, "y": 206, "w": 34, "h": 14 } }
     ]
+  },
+  "missao": {
+    "boasVindas": [
+      "Oi! Que bom ter você no Estúdio Alteranelson!",
+      "Sua missão: contratar o Alteranelson. Visite as 6 salas e junte os carimbos!",
+      "Toque em uma sala pra começar. Se precisar de dica, fale com o bibliotecário."
+    ],
+    "voltou": "Que bom te ver de novo! Você já tem {tem} de {total} carimbos.",
+    "progresso": "Você tem {tem} de {total} carimbos. Continue visitando as salas!",
+    "metade": "Metade da missão! Faltam só {faltam} carimbos.",
+    "ultimo": "Só falta um carimbo: {sala}!",
+    "completa": "Missão cumprida! Fale comigo pra rever o final e chamar o Alteranelson no WhatsApp.",
+    "dicaFinal": "Você já conhece o estúdio inteiro! Volte aqui quando quiser reler algo.",
+    "mensagemWhatsapp": "Oi, Nelson! Completei a missão no Estúdio Alteranelson e quero conversar sobre um projeto."
   },
   "tema": "Estúdio Alteranelson - planta aberta, sem portas, salas divididas por móveis/tapetes",
   "salas": [
     {
       "id": "sobre",
+      "dica": "Quer saber quem é o Alteranelson? Passe no balcão da recepção.",
       "titulo": "Sobre mim",
       "ambiente": "Recepção",
       "decoracao": ["sofá", "quadros na parede", "tapete de boas-vindas"],
@@ -46,6 +61,7 @@
     },
     {
       "id": "projetos",
+      "dica": "Na mesa de design, embaixo da placa, estão os projetos dele.",
       "titulo": "Projetos selecionados",
       "ambiente": "Mesa de Design",
       "decoracao": ["prancheta", "monitor com Illustrator aberto", "mood board na parede"],
@@ -65,6 +81,7 @@
     },
     {
       "id": "videos",
+      "dica": "Aquela TV de tubo ainda funciona! Tem 6 canais de vídeo na sala de edição.",
       "titulo": "Vídeos & Cases",
       "ambiente": "Sala de Edição",
       "decoracao": ["TV de tubo (foco principal)", "video wall com monitores", "prateleira de fitas VHS decorativas"],
@@ -86,6 +103,7 @@
     },
     {
       "id": "materiais",
+      "dica": "Chegue mais perto da minha estante: tenho e-books pra você levar.",
       "titulo": "Materiais & Apresentações",
       "ambiente": "Estante / Arquivo",
       "decoracao": ["estante de livros/apostilas", "pastas empilhadas", "caixa de arquivo morto"],
@@ -107,6 +125,7 @@
     },
     {
       "id": "skills",
+      "dica": "O quadro branco com gráficos mostra tudo que o Alteranelson sabe fazer.",
       "titulo": "O que eu faço",
       "ambiente": "Estação de Marketing",
       "decoracao": ["mesa com gráficos/dashboards na parede", "quadro branco com métricas", "monitor com GA4 aberto"],
@@ -125,6 +144,7 @@
     },
     {
       "id": "contato",
+      "dica": "Ouvi um telefone tocando na mesa de reunião. Será que é pra você?",
       "titulo": "Vamos trabalhar juntos?",
       "ambiente": "Sala de Reunião",
       "decoracao": ["mesa de reunião", "telefone antigo", "quadro escrito \"Vamos conversar?\""],
