@@ -405,7 +405,6 @@ function segmentClear(x1, y1, x2, y2) {
 function findPath(sx, sy, tx, ty) {
   const W = Math.floor(canvas.width / NAV), H = Math.floor(canvas.height / NAV);
   const clampC = (v, max) => Math.max(0, Math.min(max - 1, v));
-  const start = [clampC(Math.floor(sx / NAV), W), clampC(Math.floor(sy / NAV), H)];
   let goal = [clampC(Math.floor(tx / NAV), W), clampC(Math.floor(ty / NAV), H)];
   // destino dentro de um móvel: usa a célula livre mais próxima
   if (!canMoveTo(tx, ty)) {
@@ -420,6 +419,21 @@ function findPath(sx, sy, tx, ty) {
     tx = goal[0] * NAV + NAV/2; ty = goal[1] * NAV + NAV/2;
   }
   if (segmentClear(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
+  // o ponto é livre, mas o centro da célula dele encosta num móvel (ex.: Materiais):
+  // chega pela célula livre mais próxima com linha reta até o ponto
+  // (o mesmo vale pra saída, quando o boneco está encostado num móvel)
+  const nearestCell = (px, py) => {
+    let best = null, bestD = Infinity;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const cx = x * NAV + NAV/2, cy = y * NAV + NAV/2;
+      const d = Math.hypot(cx - px, cy - py);
+      if (d < bestD && navWalkable(x, y) && segmentClear(px, py, cx, cy)) { bestD = d; best = [x, y]; }
+    }
+    return best;
+  };
+  const start = nearestCell(sx, sy);
+  goal = nearestCell(tx, ty);
+  if (!start || !goal) return null;
 
   const idx = (x, y) => y * W + x;
   const g = new Float32Array(W * H).fill(Infinity);
@@ -450,11 +464,10 @@ function findPath(sx, sy, tx, ty) {
   }
   if (!found) return null;
   const cells = [];
-  for (let c = idx(goal[0], goal[1]); c !== -1 && c !== idx(start[0], start[1]); c = came[c]) {
+  for (let c = idx(goal[0], goal[1]); c !== -1; c = came[c]) {
     cells.unshift({ x: (c % W) * NAV + NAV/2, y: Math.floor(c / W) * NAV + NAV/2 });
   }
-  if (!cells.length) return [{ x: tx, y: ty }];
-  cells[cells.length - 1] = { x: tx, y: ty };
+  cells.push({ x: tx, y: ty });
   // suaviza: pula waypoints quando há linha reta livre
   const path = [];
   let cur = { x: sx, y: sy }, i = 0;
@@ -502,6 +515,7 @@ const player = {
 
 let rooms = [];
 let obstaclesPx = [];
+let npcs = []; // personagens fixos do cenário (definidos em casinhas.json)
 
 fetch('casinhas.json')
   .then(r => r.json())
@@ -522,6 +536,13 @@ fetch('casinhas.json')
       x1: o.x * TILE, y1: o.y * TILE,
       x2: (o.x + o.w) * TILE, y2: (o.y + o.h) * TILE
     }));
+    npcs = (data.map.personagens || []).map(n => {
+      const img = new Image();
+      img.src = n.img;
+      const c = n.colisao; // em pixels, pra o jogador não atravessar o personagem
+      if (c) obstaclesPx.push({ x1: c.x, y1: c.y, x2: c.x + c.w, y2: c.y + c.h });
+      return { ...n, img };
+    });
     requestAnimationFrame(loop);
   })
   .catch(err => {
@@ -673,6 +694,27 @@ function drawPlayer() {
   );
 }
 
+// x = centro, y = pés. cortarEmY esconde a parte de baixo (personagem atrás de um balcão)
+function drawNpc(n) {
+  if (!n.img.complete || n.img.naturalWidth === 0) return;
+  const h = n.largura * n.img.naturalHeight / n.img.naturalWidth;
+  ctx.save();
+  if (n.cortarEmY) {
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, n.cortarEmY);
+    ctx.clip();
+  }
+  ctx.drawImage(n.img, n.x - n.largura/2, n.y - h, n.largura, h);
+  ctx.restore();
+}
+
+// quem está mais embaixo na tela é desenhado por cima
+function drawCharacters() {
+  npcs.filter(n => n.y <= player.y).forEach(drawNpc);
+  drawPlayer();
+  npcs.filter(n => n.y > player.y).forEach(drawNpc);
+}
+
 function pickDirection(dx, dy) {
   if (Math.abs(dx) > Math.abs(dy)) {
     return dx > 0 ? 'lateral_direita' : 'lateral_esquerda';
@@ -795,7 +837,7 @@ function render(dt) {
   ctx.clearRect(0,0,canvas.width, canvas.height);
   drawFloor();
   drawRooms(dt);
-  drawPlayer();
+  drawCharacters();
 }
 
 canvas.addEventListener('click', (e) => {

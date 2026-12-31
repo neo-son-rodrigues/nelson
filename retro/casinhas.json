@@ -15,6 +15,10 @@
       { "nome": "quadro branco marketing", "x": 0, "y": 8, "w": 7, "h": 1 },
       { "nome": "mesa marketing + monitor", "x": 2, "y": 10, "w": 5, "h": 3 },
       { "nome": "mesa de reunião + cadeiras", "x": 14, "y": 10, "w": 7, "h": 3 }
+    ],
+    "personagens": [
+      { "nome": "Atendente", "img": "atendente.png", "x": 148, "y": 212, "largura": 36, "cortarEmY": 199, "colisao": { "x": 130, "y": 164, "w": 36, "h": 28 } },
+      { "nome": "Bibliotecário", "img": "bibliotecario_jogo.png", "x": 684, "y": 220, "largura": 36, "colisao": { "x": 670, "y": 206, "w": 34, "h": 14 } }
     ]
   },
   "tema": "Estúdio Alteranelson - planta aberta, sem portas, salas divididas por móveis/tapetes",
