@@ -66,7 +66,6 @@
 
   #gameWrap {
     position: relative;
-    width: min(768px, 100%);
     border: 6px solid #000;
     outline: 3px solid var(--accent);
     box-shadow: 0 0 0 6px #000, 0 12px 30px rgba(0,0,0,0.6);
@@ -323,24 +322,142 @@
     animation-name: barGrow; animation-duration:0.45s; animation-timing-function:ease-out; animation-fill-mode:forwards;
   }
   @keyframes barGrow { to { transform:scaleY(1); } }
+
+  /* ---- Missão: barra de carimbos ---- */
+  #gameWrap, #hud { width: min(768px, 100%, max(420px, calc((100vh - 200px) * 1.5))); }
+  #hud {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 12px; margin-bottom: 16px;
+  }
+  #missionLabel { font-size: 8px; line-height: 1.7; }
+  #missionLabel b { color: var(--accent); font-weight: normal; }
+  #stamps { display: flex; gap: 6px; }
+  .retroBtn {
+    font-family: inherit; font-size: 8px; line-height: 1.5; color: var(--text);
+    background: #241c38; border: 2px solid var(--accent-2); padding: 8px 10px; cursor: pointer;
+    text-decoration: none; display: inline-block;
+  }
+  .retroBtn:hover { background: var(--accent-2); color: #000; }
+  .retroBtn:focus-visible, .stampSlot:focus-visible, #bubble:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .retroBtn.primary { background: var(--accent); border-color: #000; color: #000; font-size: 10px; padding: 14px 16px; }
+  .retroBtn.primary:hover { background: #ffe25c; }
+  .stampSlot {
+    width: 36px; height: 36px; padding: 0; cursor: pointer;
+    background: #14101f; border: 2px dashed #5b4d80;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stampSlot img { width: 24px; height: 24px; image-rendering: pixelated; opacity: 0.35; filter: grayscale(1); }
+  .stampSlot:hover { border-color: var(--accent-2); }
+  .stampSlot.done { border: 2px solid var(--accent); background: #3a2f10; }
+  .stampSlot.done img { opacity: 1; filter: none; }
+  .stampSlot.pop { animation: slotPop 0.5s ease-out; }
+  @keyframes slotPop { 0% { transform: scale(1.9) rotate(-14deg); } 60% { transform: scale(0.9); } 100% { transform: none; } }
+
+  #panelStamp {
+    display: none; align-items: center; gap: 10px; margin-bottom: 16px; padding: 8px 10px;
+    border: 3px solid var(--accent); background: #3a2f10; color: var(--accent); font-size: 8px; line-height: 1.6;
+  }
+  #panelStamp.show { display: flex; }
+  #panelStamp img { width: 24px; height: 24px; image-rendering: pixelated; }
+  #panelStamp.new { animation: stampHit 0.45s ease-in both; }
+  @keyframes stampHit {
+    0% { opacity: 0; transform: scale(2.2) rotate(-8deg); }
+    70% { opacity: 1; transform: scale(0.95) rotate(-1deg); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  /* ---- Balão de fala dos personagens (posição definida no JS) ---- */
+  #bubble {
+    position: absolute; display: none; z-index: 5; width: min(270px, 54%);
+    background: #fff; color: #111; border: 3px solid #000; padding: 8px 10px; text-align: left;
+    font-family: 'Courier New', monospace; font-size: 13px; font-weight: bold; line-height: 1.4;
+    cursor: pointer;
+  }
+  #bubble.show { display: block; }
+  #bubble .who { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; font-weight: normal; color: #7a3b00; margin-bottom: 5px; }
+  #bubble .rest { visibility: hidden; } /* reserva o espaço do texto que ainda vai ser "digitado" */
+  #bubble::after { content: ''; position: absolute; top: 14px; border: 7px solid transparent; }
+  #bubble.right::after { left: -16px; border-right-color: #000; }
+  #bubble.left::after { right: -16px; border-left-color: #000; }
+  .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---- Final da missão ---- */
+  #finale {
+    position: fixed; inset: 0; z-index: 60; display: none; overflow: auto; padding: 16px;
+    background: rgba(10, 6, 20, 0.92);
+  }
+  #finale.active { display: flex; }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; background: none; }
+  #finaleBox {
+    position: relative; margin: auto; width: min(520px, 100%); padding: 24px 20px; text-align: center;
+    background: var(--panel-bg); border: 5px solid var(--accent); box-shadow: 0 0 0 4px #000, 0 0 40px rgba(255,208,0,0.35);
+  }
+  #finaleBox h2 { font-size: 16px; line-height: 1.5; color: var(--accent); text-shadow: 3px 3px 0 #7a5c00; margin: 10px 0 14px; }
+  #finaleBox p { font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
+  #finaleHero {
+    width: 76px; height: 109px; margin: 0 auto; image-rendering: pixelated;
+    background: url(alteranelson_spritesheet.png) 0 0 / 400% 400%;
+    animation: heroWalk 0.6s steps(4) infinite, heroHop 0.6s ease-in-out infinite;
+  }
+  @keyframes heroWalk { to { background-position-x: 133.333%; } }
+  @keyframes heroHop { 50% { transform: translateY(-8px); } }
+  #finaleStamps { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+  #finaleStamps span { padding: 5px; border: 2px solid var(--accent); background: #3a2f10; line-height: 0; }
+  #finaleStamps img { width: 24px; height: 24px; image-rendering: pixelated; }
+  #finaleActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+
+  @media (max-width: 600px) {
+    .stampSlot { width: 40px; height: 40px; }
+    #hud { justify-content: center; }
+    #missionLabel { width: 100%; text-align: center; }
+    #bubble { width: 58%; font-size: 11px; line-height: 1.3; padding: 6px 7px; }
+    #bubble .who { font-size: 6px; margin-bottom: 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #finaleHero, #panelStamp.new, .stampSlot.pop { animation: none; }
+  }
 </style>
 </head>
 <body>
 
 <a id="backLink" href="../">&lt; Voltar ao portfólio</a>
 <h1>ESTÚDIO ALTERANELSON</h1>
-<div id="hint">Clique ou toque em uma sala pra o Alteranelson caminhar até lá. Setas/WASD também funcionam</div>
+<div id="hint">Clique ou toque em uma sala pra o Alteranelson caminhar até lá. Setas/WASD também funcionam. Toque nos personagens (ou tecla E) pra conversar</div>
+
+<div id="hud">
+  <div id="missionLabel">MISSÃO: <b>CONTRATE O ALTERANELSON</b> <span id="missionCount">0/6</span></div>
+  <div id="stamps"></div>
+  <button id="soundBtn" class="retroBtn" type="button">SOM: LIGADO</button>
+</div>
 
 <div id="gameWrap">
   <canvas id="game" width="768" height="512"></canvas>
+  <div id="bubble"></div>
 </div>
+<div id="live" class="srOnly" aria-live="polite"></div>
 
 <div id="panelOverlay">
   <div id="panelBox">
     <button id="panelClose">X</button>
     <h2 id="panelTitle"></h2>
     <div id="panelSub"></div>
+    <div id="panelStamp"></div>
     <div id="panelBody"></div>
+  </div>
+</div>
+
+<div id="finale" role="dialog" aria-modal="true" aria-labelledby="finaleTitle">
+  <canvas id="confetti"></canvas>
+  <div id="finaleBox">
+    <div id="finaleHero"></div>
+    <h2 id="finaleTitle">MISSÃO CUMPRIDA!</h2>
+    <div id="finaleStamps"></div>
+    <p>Você visitou o estúdio inteiro e juntou os 6 carimbos. Agora só falta a melhor parte: contratar o Alteranelson!</p>
+    <a id="finaleWhats" class="retroBtn primary" target="_blank" rel="noopener">CHAMAR NO WHATSAPP</a>
+    <div id="finaleActions">
+      <button id="finaleClose" class="retroBtn" type="button">CONTINUAR EXPLORANDO</button>
+      <button id="finaleRestart" class="retroBtn" type="button">JOGAR DE NOVO</button>
+    </div>
   </div>
 </div>
 
@@ -517,7 +634,7 @@ let rooms = [];
 let obstaclesPx = [];
 let npcs = []; // personagens fixos do cenário (definidos em casinhas.json)
 
-fetch('casinhas.json')
+fetch('casinhas.json?v=2')
   .then(r => r.json())
   .then(data => {
     roomData = data;
@@ -543,6 +660,7 @@ fetch('casinhas.json')
       if (c) obstaclesPx.push({ x1: c.x, y1: c.y, x2: c.x + c.w, y2: c.y + c.h });
       return { ...n, img };
     });
+    startMission();
     requestAnimationFrame(loop);
   })
   .catch(err => {
@@ -599,7 +717,7 @@ function drawRooms(dt) {
 
     // marcador central (mais forte quando perto)
     ctx.globalAlpha = 0.35 + pulse*0.4 + proximity*0.25;
-    ctx.fillStyle = PAL.screenOn;
+    ctx.fillStyle = stamps.includes(r.id) ? PAL.accent : PAL.screenOn; // amarelo = já carimbada
     ctx.beginPath();
     ctx.arc(gxPx, gyPx, 5 + pulse*2 + proximity*3, 0, Math.PI*2);
     ctx.fill();
@@ -613,7 +731,7 @@ function drawRooms(dt) {
       ctx.globalAlpha = labelAlpha;
       ctx.font = '7px monospace';
       ctx.textAlign = 'center';
-      const label = r.ambiente.toUpperCase();
+      const label = (stamps.includes(r.id) ? '✓ ' : '') + r.ambiente.toUpperCase();
       const textW = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(10,6,20,0.75)';
       ctx.fillRect(gxPx - textW/2 - 5, floatY - 9, textW + 10, 13);
@@ -704,8 +822,17 @@ function drawNpc(n) {
     ctx.rect(0, 0, canvas.width, n.cortarEmY);
     ctx.clip();
   }
-  ctx.drawImage(n.img, n.x - n.largura/2, n.y - h, n.largura, h);
+  const bob = talk && talk.npc === n && talk.typing ? Math.abs(Math.sin(pulseT * 4)) * 2 : 0;
+  ctx.drawImage(n.img, n.x - n.largura/2, n.y - h - bob, n.largura, h);
   ctx.restore();
+  // "!" em cima de quem ainda não conversou com o jogador
+  if (!n.falou && !talk) {
+    const my = n.y - h - 10 - Math.abs(Math.sin(pulseT)) * 4;
+    rect(n.x - 7, my - 12, 14, 16, PAL.black);
+    rect(n.x - 5, my - 10, 10, 12, PAL.accent);
+    rect(n.x - 1, my - 8, 2, 5, PAL.black);
+    rect(n.x - 1, my - 2, 2, 2, PAL.black);
+  }
 }
 
 // quem está mais embaixo na tela é desenhado por cima
@@ -725,7 +852,7 @@ function pickDirection(dx, dy) {
 let activeRoomId = null;
 
 function checkRoomArrival() {
-  if (!rooms.length || overlay.classList.contains('active')) return;
+  if (!rooms.length || isPaused()) return;
   for (const r of rooms) {
     // andando por clique, só a sala escolhida abre (passar por outra porta no caminho não conta)
     if (player.targetRoomId && player.targetRoomId !== r.id) continue;
@@ -771,7 +898,7 @@ const keysDown = {};
 const MOVE_KEYS = ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
 
 function update(dt) {
-  if (overlay.classList.contains('active')) { player.moving = false; player.frame = 0; return; }
+  if (isPaused()) { player.moving = false; player.frame = 0; return; }
   const up = keysDown['w'] || keysDown['arrowup'];
   const down = keysDown['s'] || keysDown['arrowdown'];
   const left = keysDown['a'] || keysDown['arrowleft'];
@@ -821,12 +948,14 @@ function update(dt) {
   }
 
   updateActiveRoomProximity();
+  updateNpcProximity();
 
   if (player.moving) {
     player.frameTimer += dt;
     if (player.frameTimer > 0.14) {
       player.frameTimer = 0;
       player.frame = (player.frame + 1) % 4;
+      if (player.frame % 2) sfx.step();
     }
   } else {
     player.frame = 0;
@@ -846,6 +975,9 @@ canvas.addEventListener('click', (e) => {
   const scaleY = canvas.height / rect.height;
   const cx = (e.clientX - rect.left) * scaleX;
   const cy = (e.clientY - rect.top) * scaleY;
+
+  const npc = npcs.find(n => npcHit(n, cx, cy));
+  if (npc) { talkTo(npc); return; }
 
   // se clicou numa sala, anda até a porta-gatilho dela; senão anda pro ponto clicado
   const tileX = Math.floor(cx / TILE);
@@ -868,6 +1000,13 @@ window.addEventListener('keydown', (e) => {
     keysDown[k] = true;
     e.preventDefault();
   }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'm') toggleSound();
+  if (k === 'e' && !isPaused()) {
+    const npc = nearestNpc();
+    if (talk && (!npc || talk.npc === npc)) advanceTalk();
+    else if (npc) talkTo(npc);
+  }
 });
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -883,20 +1022,29 @@ const panelSub = document.getElementById('panelSub');
 const panelBody = document.getElementById('panelBody');
 document.getElementById('panelClose').addEventListener('click', closePanel);
 overlay.addEventListener('click', (e) => { if (e.target === overlay) closePanel(); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePanel(); closeFinale(); } });
 
 function closePanel() {
+  if (!overlay.classList.contains('active')) return;
   overlay.classList.remove('active');
   panelBody.innerHTML = '';
+  sfx.close();
+  setMusicPaused(false);
+  afterRoomVisit();
 }
 
 function openPanel(room) {
+  if (isPaused()) return;
+  endTalk();
+  sfx.open();
+  setMusicPaused(room.id === 'videos'); // não disputa com o áudio dos vídeos
   panelTitle.textContent = room.titulo;
   panelSub.textContent = room.ambiente.toUpperCase() + ' · ' + room.decoracao.join(' · ');
   panelBody.innerHTML = buildContentHTML(room);
   overlay.classList.add('active');
   for (const k in keysDown) keysDown[k] = false;
-  if (room.id === 'contato') animatePhoneRing();
+  collectStamp(room);
+  if (room.id === 'contato') { animatePhoneRing(); sfx.phone(); }
 }
 
 function buildContentHTML(room) {
@@ -1021,6 +1169,456 @@ function buildTV(videoItems) {
   }, 0);
   return html;
 }
+
+/* ---------------- Missão "Contrate o Alteranelson" ---------------- */
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finale = document.getElementById('finale');
+
+function loadSaved(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('alteranelson.' + key)) ?? fallback; } catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem('alteranelson.' + key, JSON.stringify(value)); } catch { /* modo privado: segue sem salvar */ }
+}
+
+let stamps = [];          // ids das salas já carimbadas
+let finaleSeen = false;
+let justStamped = false;  // a visita atual rendeu carimbo novo?
+
+function isPaused() {
+  return overlay.classList.contains('active') || finale.classList.contains('active');
+}
+
+// ícones dos carimbos em pixel art 12x12 (# = pixel)
+const STAMP_ART = {
+  sobre: ['............','....####....','...######...','...######...','...######...','....####....','............','..########..','.##########.','.##########.','.##########.','............'],
+  projetos: ['............','.........##.','........####','.......####.','......####..','.....####...','....####....','...####.....','..####......','..###.......','..#.........','............'],
+  videos: ['..#......#..','...#....#...','....#..#....','.##########.','.#......#.#.','.#......###.','.#......#.#.','.#......###.','.#......###.','.##########.','..##....##..','............'],
+  materiais: ['............','.####..####.','##..####..##','##...##...##','##...##...##','##...##...##','##...##...##','##...##...##','####.##.####','...######...','.....##.....','............'],
+  skills: ['............','.........##.','.........##.','.....##..##.','.....##..##.','.....##..##.','.##..##..##.','.##..##..##.','.##..##..##.','.##..##..##.','############','............'],
+  contato: ['............','..########..','.##########.','###......###','###.####.###','...######...','..##.##.##..','..########..','..##.##.##..','..########..','..########..','............']
+};
+function stampIcon(id) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 12;
+  const g = c.getContext('2d');
+  g.fillStyle = PAL.accent;
+  (STAMP_ART[id] || STAMP_ART.sobre).forEach((row, y) => [...row].forEach((p, x) => { if (p === '#') g.fillRect(x, y, 1, 1); }));
+  const img = new Image();
+  img.src = c.toDataURL();
+  img.alt = '';
+  return img;
+}
+
+function startMission() {
+  const ids = rooms.map(r => r.id);
+  const saved = loadSaved('carimbos', []);
+  stamps = Array.isArray(saved) ? ids.filter(id => saved.includes(id)) : [];
+  finaleSeen = loadSaved('final', false) === true;
+
+  const box = document.getElementById('stamps');
+  rooms.forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stampSlot';
+    b.id = 'slot-' + r.id;
+    b.append(stampIcon(r.id));
+    b.addEventListener('click', () => goToRoom(r));
+    box.append(b);
+    const cell = document.createElement('span');
+    cell.append(stampIcon(r.id));
+    document.getElementById('finaleStamps').append(cell);
+  });
+  const contato = rooms.find(r => r.id === 'contato');
+  document.getElementById('finaleWhats').href =
+    contato.conteudo.whatsapp + '?text=' + encodeURIComponent(roomData.missao.mensagemWhatsapp);
+
+  updateHud();
+  greet();
+}
+
+function goToRoom(r) {
+  if (isPaused()) return;
+  const x = r.gx*TILE + TILE/2, y = r.gy*TILE + TILE/2;
+  activeRoomId = null; // permite reabrir a sala mesmo já estando em cima da porta
+  walkTo(x, y, r.id);
+  canvas.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+
+function updateHud() {
+  document.getElementById('missionCount').textContent = `${stamps.length}/${rooms.length}`;
+  rooms.forEach(r => {
+    const done = stamps.includes(r.id);
+    const b = document.getElementById('slot-' + r.id);
+    b.classList.toggle('done', done);
+    b.title = r.ambiente + (done ? ' (carimbada)' : '');
+    b.setAttribute('aria-label', `Ir para ${r.ambiente}${done ? ', já carimbada' : ''}`);
+  });
+}
+
+function collectStamp(room) {
+  const isNew = !stamps.includes(room.id);
+  justStamped = isNew;
+  if (isNew) {
+    stamps.push(room.id);
+    save('carimbos', stamps);
+    updateHud();
+    const slot = document.getElementById('slot-' + room.id);
+    slot.classList.remove('pop');
+    void slot.offsetWidth;
+    slot.classList.add('pop');
+    sfx.stamp();
+  }
+  const el = document.getElementById('panelStamp');
+  const text = document.createElement('span');
+  text.textContent = isNew
+    ? `CARIMBO NOVO! ${stamps.length} DE ${rooms.length}`
+    : `SALA CARIMBADA · ${stamps.length} DE ${rooms.length}`;
+  el.replaceChildren(stampIcon(room.id), text);
+  el.className = isNew ? 'show new' : 'show';
+}
+
+// ao fechar o painel de uma sala
+function afterRoomVisit() {
+  const left = rooms.length - stamps.length;
+  if (left === 0 && !finaleSeen) { openFinale(); return; }
+  if (!justStamped) return;
+  const atendente = npcs.find(n => n.id === 'atendente');
+  if (left === 1) say(atendente, [fala('ultimo')]);
+  else if (left === rooms.length / 2) say(atendente, [fala('metade')]);
+}
+
+/* ---------------- Final comemorativo ---------------- */
+let confettiRun = 0;
+
+function openFinale() {
+  finaleSeen = true;
+  save('final', true);
+  endTalk();
+  clearTarget();
+  finale.classList.add('active');
+  document.getElementById('finaleWhats').focus();
+  sfx.fanfare();
+  if (!reducedMotion) confetti();
+}
+function closeFinale() {
+  if (!finale.classList.contains('active')) return;
+  finale.classList.remove('active');
+  confettiRun++;
+  sfx.close();
+}
+function restartMission() {
+  closeFinale();
+  stamps = [];
+  finaleSeen = false;
+  save('carimbos', stamps);
+  save('final', false);
+  clearTarget();
+  activeRoomId = null;
+  player.x = roomData.map.spawnPoint.x * TILE + TILE/2;
+  player.y = roomData.map.spawnPoint.y * TILE + TILE/2;
+  player.dir = 'frente';
+  npcs.forEach(n => { n.falou = false; });
+  updateHud();
+  greet();
+}
+document.getElementById('finaleClose').addEventListener('click', closeFinale);
+document.getElementById('finaleRestart').addEventListener('click', restartMission);
+// mantém o Tab dentro do final enquanto ele está aberto
+finale.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const items = [...finale.querySelectorAll('a, button')];
+  const edge = e.shiftKey ? items[0] : items[items.length - 1];
+  if (document.activeElement === edge) {
+    e.preventDefault();
+    (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+  }
+});
+
+function confetti() {
+  const run = ++confettiRun;
+  const c = document.getElementById('confetti');
+  const g = c.getContext('2d');
+  c.width = innerWidth;
+  c.height = innerHeight;
+  const colors = ['#ffd000', '#3ec1d3', '#ff4d4d', '#7bd35a', '#ffffff'];
+  const bits = Array.from({ length: 110 }, (_, i) => ({
+    x: Math.random() * c.width, y: -Math.random() * c.height,
+    v: 90 + Math.random() * 130, sway: Math.random() * 6, size: 5 + Math.floor(Math.random() * 5), color: colors[i % colors.length]
+  }));
+  let last = performance.now(), time = 0;
+  (function frame(now) {
+    if (run !== confettiRun) return;
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
+    last = now;
+    time += dt;
+    g.clearRect(0, 0, c.width, c.height);
+    bits.forEach(b => {
+      b.y += b.v * dt;
+      if (b.y > c.height && time < 6) b.y = -10;
+      g.fillStyle = b.color;
+      g.fillRect(Math.round(b.x + Math.sin(time * 2 + b.sway) * 14), Math.round(b.y), b.size, b.size);
+    });
+    if (time < 10) requestAnimationFrame(frame);
+    else g.clearRect(0, 0, c.width, c.height);
+  })(last);
+}
+
+/* ---------------- Personagens que conversam ---------------- */
+const bubble = document.getElementById('bubble');
+const TALK_RADIUS = 110;
+let talk = null; // { npc, lines, index, typing, timer }
+let tipIndex = 0;
+let nearLibrarian = false;
+
+function fala(key) {
+  const missing = rooms.filter(r => !stamps.includes(r.id));
+  return roomData.missao[key]
+    .replace('{tem}', stamps.length)
+    .replace('{total}', rooms.length)
+    .replace('{faltam}', missing.length)
+    .replace('{sala}', missing.length ? missing[0].ambiente : '');
+}
+
+function greet() {
+  const atendente = npcs.find(n => n.id === 'atendente');
+  if (!stamps.length) say(atendente, roomData.missao.boasVindas);
+  else say(atendente, [fala(stamps.length === rooms.length ? 'completa' : 'voltou')]);
+}
+
+function talkTo(npc) {
+  if (talk && talk.npc === npc) { advanceTalk(); return; }
+  const missing = rooms.filter(r => !stamps.includes(r.id));
+  if (npc.id === 'bibliotecario') {
+    say(npc, [missing.length ? missing[tipIndex++ % missing.length].dica : fala('dicaFinal')]);
+  } else if (!missing.length) {
+    openFinale(); // depois da missão completa, a atendente reabre o final
+    npc.falou = true;
+  } else if (!stamps.length) {
+    say(npc, roomData.missao.boasVindas);
+  } else {
+    say(npc, [fala('progresso')]);
+  }
+}
+
+function npcTop(n) {
+  const ratio = n.img.naturalWidth ? n.img.naturalHeight / n.img.naturalWidth : 1.85;
+  return n.y - n.largura * ratio;
+}
+function npcHit(n, x, y) {
+  return Math.abs(x - n.x) <= n.largura/2 + 6 && y >= npcTop(n) - 24 && y <= (n.cortarEmY || n.y);
+}
+function nearestNpc() {
+  const d = n => Math.hypot(n.x - player.x, n.y - player.y);
+  return npcs.filter(n => d(n) < TALK_RADIUS).sort((a, b) => d(a) - d(b))[0];
+}
+
+// o bibliotecário puxa conversa quando o jogador chega perto (uma vez por aproximação)
+function updateNpcProximity() {
+  const n = npcs.find(p => p.id === 'bibliotecario');
+  if (!n) return;
+  const near = Math.hypot(n.x - player.x, n.y - player.y) < TALK_RADIUS;
+  if (near && !nearLibrarian && !talk && !activeRoomId && player.targetRoomId !== 'materiais') talkTo(n);
+  nearLibrarian = near;
+}
+
+function say(npc, lines) {
+  if (!npc) return;
+  endTalk();
+  npc.falou = true;
+  talk = { npc, lines, index: 0, typing: false, timer: null };
+  const toRight = npc.balao === 'direita';
+  bubble.className = 'show ' + (toRight ? 'right' : 'left');
+  bubble.style.top = (npcTop(npc) - 4) / canvas.height * 100 + '%';
+  bubble.style.left = toRight ? (npc.x + npc.largura/2 + 14) / canvas.width * 100 + '%' : 'auto';
+  bubble.style.right = toRight ? 'auto' : (1 - (npc.x - npc.largura/2 - 14) / canvas.width) * 100 + '%';
+  showLine();
+}
+
+function showLine() {
+  const t = talk;
+  const line = t.lines[t.index];
+  const who = document.createElement('span');
+  who.className = 'who';
+  who.textContent = t.npc.nome.toUpperCase() + (t.index < t.lines.length - 1 ? ' ▶' : '');
+  const typed = document.createElement('span');
+  const rest = document.createElement('span');
+  rest.className = 'rest';
+  bubble.replaceChildren(who, typed, rest);
+  document.getElementById('live').textContent = `${t.npc.nome}: ${line}`;
+
+  let i = reducedMotion ? line.length : 0;
+  t.typing = true;
+  t.finish = () => {
+    clearInterval(t.timer);
+    typed.textContent = line;
+    rest.textContent = '';
+    t.typing = false;
+    t.timer = setTimeout(nextLine, 2200 + line.length * 45);
+  };
+  rest.textContent = line;
+  if (i >= line.length) { t.finish(); return; }
+  t.timer = setInterval(() => {
+    i++;
+    typed.textContent = line.slice(0, i);
+    rest.textContent = line.slice(i);
+    if (i % 3 === 1 && line[i - 1] !== ' ') sfx.talk(t.npc.id === 'bibliotecario' ? 190 : 420);
+    if (i >= line.length) t.finish();
+  }, 32);
+}
+function nextLine() {
+  clearTimeout(talk.timer);
+  if (++talk.index < talk.lines.length) showLine();
+  else endTalk();
+}
+// toque no balão (ou E): completa o texto; se já completou, passa pra próxima fala
+function advanceTalk() {
+  if (!talk) return;
+  if (talk.typing) talk.finish();
+  else nextLine();
+}
+function endTalk() {
+  if (!talk) return;
+  clearInterval(talk.timer);
+  clearTimeout(talk.timer);
+  talk = null;
+  bubble.className = '';
+}
+bubble.addEventListener('click', advanceTalk);
+
+/* ---------------- Sons retrô (sintetizados, sem arquivos de áudio) ---------------- */
+let audio = null; // { ctx, master, music }
+let soundOn = loadSaved('som', true) !== false;
+let musicPaused = false;
+
+// navegadores só liberam áudio depois do primeiro toque/clique/tecla
+function unlockAudio() {
+  if (!soundOn) return;
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ac = new AC();
+    const master = ac.createGain();
+    master.gain.value = 0.5;
+    master.connect(ac.destination);
+    const music = ac.createGain();
+    music.gain.value = musicPaused ? 0 : 0.16;
+    music.connect(master);
+    const noise = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    audio = { ctx: ac, master, music, noise };
+    setInterval(scheduleMusic, 100);
+  }
+  if (audio.ctx.state !== 'running' && !document.hidden) audio.ctx.resume();
+}
+['pointerup', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlockAudio, true));
+document.addEventListener('visibilitychange', () => {
+  if (!audio) return;
+  if (document.hidden) audio.ctx.suspend();
+  else if (soundOn) audio.ctx.resume();
+});
+
+function tone(freq, start, dur, { type = 'square', vol = 0.12, to = null, out = null } = {}) {
+  const t = start;
+  const o = audio.ctx.createOscillator();
+  const g = audio.ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(out || audio.master);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+function noiseHit(start, dur, freq, vol) {
+  const src = audio.ctx.createBufferSource();
+  const f = audio.ctx.createBiquadFilter();
+  const g = audio.ctx.createGain();
+  src.buffer = audio.noise;
+  f.type = 'lowpass';
+  f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, start);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  src.connect(f).connect(g).connect(audio.master);
+  src.start(start);
+  src.stop(start + dur);
+}
+// só toca com o som ligado e o áudio já liberado
+const play = fn => (...args) => {
+  if (soundOn && audio && audio.ctx.state === 'running') fn(audio.ctx.currentTime + 0.01, ...args);
+};
+const sfx = {
+  step: play(t => noiseHit(t, 0.06, 700 + Math.random() * 250, 0.22)),
+  talk: play((t, f) => tone(f * (0.94 + Math.random() * 0.12), t, 0.04, { vol: 0.045 })),
+  open: play(t => [330, 440, 660].forEach((f, i) => tone(f, t + i * 0.06, 0.09))),
+  close: play(t => [520, 350].forEach((f, i) => tone(f, t + i * 0.06, 0.09, { vol: 0.09 }))),
+  stamp: play(t => {
+    noiseHit(t + 0.3, 0.12, 400, 0.7);
+    tone(130, t + 0.3, 0.14, { type: 'triangle', vol: 0.5, to: 50 });
+    tone(988, t + 0.45, 0.09);
+    tone(1319, t + 0.54, 0.3);
+  }),
+  phone: play(t => {
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) {
+      tone(i % 2 ? 1050 : 850, t + 0.75 + r * 0.6 + i * 0.045, 0.045, { vol: 0.07 });
+    }
+  }),
+  fanfare: play(t => {
+    [[523, 0], [659, 0.13], [784, 0.26], [1047, 0.39], [784, 0.6], [1047, 0.73]].forEach(([f, d], i) => {
+      const dur = i === 5 ? 0.9 : 0.16;
+      tone(f, t + d, dur, { vol: 0.14 });
+      tone(f / 2, t + d, dur, { type: 'triangle', vol: 0.2 });
+    });
+  })
+};
+
+// música: loop original de 8 compassos (dó maior), agendado um pouco à frente do relógio do áudio
+const STEP = 0.27;
+const CHORDS = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]];
+const MELODY = [
+  76, 0, 79, 0, 76, 74, 72, 0,   72, 0, 76, 0, 74, 72, 69, 0,
+  69, 0, 72, 0, 77, 76, 72, 0,   74, 0, 71, 0, 67, 0, 0, 0,
+  76, 0, 79, 0, 84, 0, 79, 76,   72, 0, 76, 0, 81, 0, 76, 0,
+  77, 76, 72, 0, 69, 0, 72, 0,   74, 0, 79, 0, 74, 0, 0, 0
+];
+const midi = n => 440 * 2 ** ((n - 69) / 12);
+let musicStep = 0, musicTime = 0;
+function scheduleMusic() {
+  if (!soundOn || musicPaused || audio.ctx.state !== 'running') return;
+  const now = audio.ctx.currentTime;
+  if (musicTime < now) musicTime = now + 0.05;
+  while (musicTime < now + 0.35) {
+    const beat = musicStep % 8;
+    const chord = CHORDS[Math.floor(musicStep / 8) % 4];
+    const out = audio.music;
+    if (beat % 4 === 0) tone(midi(chord[0] - (beat ? 5 : 0)), musicTime, STEP * 1.8, { type: 'triangle', vol: 0.9, out });
+    tone(midi(chord[beat % 3] + 12), musicTime, STEP * 0.7, { vol: 0.16, out });
+    if (MELODY[musicStep]) tone(midi(MELODY[musicStep]), musicTime, STEP * 1.5, { vol: 0.3, out });
+    musicStep = (musicStep + 1) % MELODY.length;
+    musicTime += STEP;
+  }
+}
+function setMusicPaused(paused) {
+  musicPaused = paused;
+  if (audio) audio.music.gain.setTargetAtTime(paused ? 0 : 0.16, audio.ctx.currentTime, 0.08);
+}
+
+const soundBtn = document.getElementById('soundBtn');
+function renderSoundBtn() {
+  soundBtn.textContent = 'SOM: ' + (soundOn ? 'LIGADO' : 'MUDO');
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  save('som', soundOn);
+  renderSoundBtn();
+  if (soundOn) unlockAudio();
+  else if (audio) audio.ctx.suspend();
+}
+soundBtn.addEventListener('click', toggleSound);
+renderSoundBtn();
 </script>
 </body>
 </html>
